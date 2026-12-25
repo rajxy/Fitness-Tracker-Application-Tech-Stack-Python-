@@ -1,30 +1,43 @@
-#  Fitness Tracker Application
+# Fitness Tracker Application
 
-A responsive Python fitness management application featuring interactive visual analytics, automated calorie calculation algorithms, personalized goal tracking dashboards, and persistent storage management.
+A Python-powered fitness dashboard adapted for browser access and deployment on Render.
 
----
+## Features
+- Log workouts and track activity duration.
+- Estimate calories burned using activity MET values and body weight.
+- Set a daily calorie-burn goal and view progress.
+- Review and delete recent workout entries.
+- Export workout history as CSV.
+- JSON-based local storage; no external database required.
 
-##  Key Features
-- **Automated Calorie-Burn Calculators:** Precise energy expenditure estimation based on MET (Metabolic Equivalent of Task) formulas and physical user metrics.
-- **Interactive Visual Data Analytics:** Bar charts and historical trend visualizations built with Matplotlib.
-- **Personalized Goal Tracking Dashboard:** Sets daily calorie expenditure benchmarks and tracks goal progress in real time.
-- **Pandas Data Management Engine:** Efficient workout logging, multi-parameter filtering, and dataset exports using Pandas DataFrames.
-- **Persistent Profile & Log Storage:** Structured user profile encryption and persistent CSV/JSON historical activity logging.
+## Tech stack
+Python 3.11, Flask, Gunicorn, HTML, CSS, JavaScript, JSON and CSV.
 
----
+## Run locally
+```bash
+python -m venv .venv
+# Windows: .venv\Scripts\activate
+# macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+python app.py
+```
+Open http://127.0.0.1:5000.
 
-##  Tech Stack
-- **Language:** Python 3.9+
-- **Data Analytics:** Pandas, NumPy
-- **Data Visualization:** Matplotlib
-- **GUI Engine (Optional):** CustomTkinter
-- **Storage & Security:** JSON, CSV, Cryptography/Hashlib
+## Deploy on Render (Free)
+- Runtime: Python
+- Build command: `pip install --no-cache-dir -r requirements.txt`
+- Start command: `gunicorn --workers 1 --threads 2 --timeout 120 --bind 0.0.0.0:$PORT app:app`
+- Health check path: `/health`
+- Plan: Free
 
----
+## API
+- `GET /` dashboard
+- `GET /health` health check
+- `GET /api/data` profile and workout history
+- `POST /api/profile` update weight and daily goal
+- `POST /api/workouts` add workout
+- `DELETE /api/workouts/<id>` delete workout
+- `GET /api/export` download CSV
 
-##  Installation & Setup
-
-1. **Clone the Repository:**
-   ```bash
-   git clone [https://github.com/rajxy/Fitness-Tracker-Python.git](https://github.com/rajxy/Fitness-Tracker-Python.git)
-   cd Fitness-Tracker-Python
+## Storage note
+Render Free web services have an ephemeral filesystem. JSON records may be lost when the service restarts, redeploys or its instance is replaced. This setup intentionally avoids paid databases and paid persistent disks; use it as a demo, not as the sole copy of important health records. Export CSV regularly.
