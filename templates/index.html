@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FitTrack | Fitness Dashboard</title>
+<style>
+:root{--bg:#f4f7fb;--ink:#172033;--muted:#718096;--accent:#2563eb;--line:#e5eaf2;--card:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,Arial,sans-serif}
+header{background:#101c36;color:#fff;padding:24px max(22px,calc((100% - 1120px)/2));display:flex;align-items:center;justify-content:space-between;gap:16px}
+header h1{margin:0;font-size:24px}header p{margin:3px 0 0;color:#bdc9df}
+main{max-width:1120px;margin:28px auto;padding:0 20px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 4px 18px #17203308}
+.kicker{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}.number{font-size:30px;font-weight:750;margin-top:5px}
+.columns{display:grid;grid-template-columns:360px 1fr;gap:18px}.card h2{font-size:18px;margin:0 0 16px}
+label{display:block;font-size:13px;font-weight:650;margin:12px 0 5px}input,select{width:100%;padding:11px 12px;border:1px solid #d8e0ec;border-radius:9px;background:#fff;font:inherit}
+button,.export{border:0;background:var(--accent);color:#fff;padding:11px 15px;border-radius:9px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block}
+button{width:100%;margin-top:15px}.export{width:auto;margin:0}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:12px 8px;border-bottom:1px solid var(--line);font-size:14px}th{color:var(--muted);font-size:12px;text-transform:uppercase}
+.delete{background:#fff0f0;color:#c53030;padding:6px 9px;width:auto;margin:0}.progress{height:9px;background:#e9eef7;border-radius:99px;overflow:hidden;margin-top:9px}.progress span{display:block;height:100%;background:#2563eb;width:0}
+.notice{font-size:12px;color:var(--muted);margin-top:18px}.empty{text-align:center;color:var(--muted);padding:28px}
+@media(max-width:760px){.stats{grid-template-columns:1fr}.columns{grid-template-columns:1fr}header{align-items:flex-start;flex-direction:column}}
+</style></head>
+<body>
+<header><div><h1>FitTrack</h1><p>Your activity, progress and fitness goals in one place.</p></div><a class="export" href="/api/export">Export CSV</a></header>
+<main>
+<section class="stats">
+<div class="card"><div class="kicker">Calories burned today</div><div class="number" id="today">0 kcal</div><div class="progress"><span id="progress"></span></div><small id="goalText">Daily goal: 500 kcal</small></div>
+<div class="card"><div class="kicker">Total workouts</div><div class="number" id="count">0</div><small>Recorded activities</small></div>
+<div class="card"><div class="kicker">Total active time</div><div class="number" id="minutes">0 min</div><small>Across all workouts</small></div>
+</section>
+<section class="columns">
+<div>
+<div class="card"><h2>Log a workout</h2>
+<form id="workoutForm">
+<label>Activity</label><select id="activity"><option>Walking</option><option>Running</option><option>Cycling</option><option>Swimming</option><option>Strength training</option><option>Yoga</option><option>Football</option><option>Basketball</option><option>Dancing</option><option>Other</option></select>
+<label>Duration (minutes)</label><input id="duration" type="number" min="1" max="1440" value="30" required>
+<label>Date</label><input id="workoutDate" type="date" required>
+<button type="submit">Add workout</button></form></div>
+<div class="card" style="margin-top:18px"><h2>Your fitness profile</h2>
+<form id="profileForm"><label>Body weight (kg)</label><input id="weight" type="number" min="25" max="300" step=".1" required>
+<label>Daily calorie goal (kcal)</label><input id="goal" type="number" min="50" max="10000" required><button type="submit">Save profile</button></form></div>
+</div>
+<div class="card"><h2>Recent activity</h2><div style="overflow-x:auto"><table><thead><tr><th>Date</th><th>Activity</th><th>Duration</th><th>Calories</th><th></th></tr></thead><tbody id="rows"></tbody></table></div><div id="empty" class="empty">No workouts yet. Add your first activity!</div></div>
+</section>
+<p class="notice">Calorie values are estimates based on MET activity averages and your body weight, not medical measurements. Render Free uses temporary local storage: records may be lost when the service restarts or redeploys. Avoid storing sensitive health information.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);const today=new Date().toISOString().slice(0,10);$("workoutDate").value=today;
+async function api(url,options={}){const r=await fetch(url,{headers:{"Content-Type":"application/json"},...options});const d=await r.json();if(!r.ok)throw Error(d.error||"Request failed");return d}
+async function refresh(){const d=await api("/api/data");const ws=[...d.workouts].sort((a,b)=>b.date.localeCompare(a.date));const todays=ws.filter(w=>w.date===today).reduce((s,w)=>s+w.calories,0);const mins=ws.reduce((s,w)=>s+w.minutes,0);const goal=d.profile.goal||500;
+$("today").textContent=todays+" kcal";$("count").textContent=ws.length;$("minutes").textContent=mins+" min";$("goalText").textContent="Daily goal: "+goal+" kcal";$("progress").style.width=Math.min(100,todays/goal*100)+"%";
+$("weight").value=d.profile.weight;$("goal").value=goal;$("rows").innerHTML=ws.slice(0,30).map(w=>'<tr><td>'+w.date+'</td><td>'+w.activity+'</td><td>'+w.minutes+' min</td><td><b>'+w.calories+' kcal</b></td><td><button class="delete" onclick="removeWorkout('+w.id+')">×</button></td></tr>').join("");$("empty").style.display=ws.length?"none":"block"}
+async function removeWorkout(id){try{await api("/api/workouts/"+id,{method:"DELETE"});refresh()}catch(e){alert(e.message)}}
+$("workoutForm").addEventListener("submit",async e=>{e.preventDefault();try{await api("/api/workouts",{method:"POST",body:JSON.stringify({activity:$("activity").value,minutes:$("duration").value,date:$("workoutDate").value})});$("duration").value=30;refresh()}catch(err){alert(err.message)}});
+$("profileForm").addEventListener("submit",async e=>{e.preventDefault();try{await api("/api/profile",{method:"POST",body:JSON.stringify({weight:$("weight").value,goal:$("goal").value})});refresh()}catch(err){alert(err.message)}});
+refresh().catch(e=>alert(e.message));
+</script></body></html>
